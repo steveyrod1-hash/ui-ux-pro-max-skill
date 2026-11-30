@@ -1,5 +1,6 @@
 import { IS_LIVE_CATALOG } from "@/lib/catalog";
 import { cloverPublic } from "@/lib/clover/config";
+import { stripePublic } from "@/lib/stripe/config";
 
 /**
  * Business facts and owner-editable content.
@@ -127,4 +128,4 @@ export const embroideryPricing = {
 export const DEMO_CATALOG = !IS_LIVE_CATALOG;
 
 /** True while online payment isn't connected (no Clover public key). */
-export const DEMO_CHECKOUT = !cloverPublic.enabled;
+export const DEMO_CHECKOUT = !cloverPublic.enabled && !stripePublic.enabled;

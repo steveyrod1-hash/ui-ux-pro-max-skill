@@ -82,8 +82,10 @@ export interface Product {
   embroideryReady?: boolean;
   /** Clover inventory item id for each colourway + size (live catalog only). */
   variantIds?: Record<string, Record<string, string>>;
-  /** Where the product came from. */
-  source?: "sample" | "clover";
+  /** Where the product came from. "owner" = the store's own collections (snapbacks, beanies). */
+  source?: "sample" | "clover" | "owner";
+  /** Page for this product when it isn't under /product/<slug>. */
+  href?: string;
 }
 
 export type Availability = "in-stock" | "low-stock" | "sold-out";

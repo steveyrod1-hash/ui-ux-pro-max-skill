@@ -73,6 +73,40 @@ SEO includes:
 | Embroidery options (bases, threads, placements, limits) | `src/lib/embroidery.ts` |
 | Brand colours, type, buttons | `src/app/globals.css` (`@theme` tokens) |
 
+## Take payments with Stripe
+
+The checkout sends customers to Stripe's secure payment page, where they can pay by card, Apple Pay or Google Pay. Orders are for free in-store pickup.
+
+### What can be bought online
+- **Classic Snapbacks:** $39.99, set in `src/data/classic-snapbacks.json`.
+- **Team Beanies:** buyable once `price` is set in `src/data/team-beanies.json`.
+- **Sold-out items:** mark one with `"soldOut": true` in its JSON file to stop online sales.
+- **Order limit:** at most 6 of each item per order.
+- **Prices:** always come from the server, and deal prices apply.
+- **Preview products:** the illustrated sample products can't be bought online. Their pages say so, and the API refuses them.
+
+### Setup
+1. Create a Stripe account at stripe.com and finish the business and bank details.
+2. **Sales tax:** in Stripe, go to **Product catalog → Tax rates → New**, enter the store's sales tax rate, and copy its ID (`txr_...`). Or turn on Stripe Tax and set `STRIPE_AUTOMATIC_TAX=1`.
+3. **Webhook:** in Stripe, go to **Developers → Webhooks → Add endpoint**.
+   - URL: `https://hatwear209.vercel.app/api/stripe/webhook`
+   - Events: `checkout.session.completed` and `checkout.session.async_payment_succeeded`
+   - Copy the signing secret (`whsec_...`).
+4. **Environment variables:** in Vercel, go to **Settings → Environment Variables** and add these. Use test keys (`sk_test_` / `pk_test_`) first.
+
+| Variable | Value |
+|---|---|
+| `STRIPE_SECRET_KEY` | `sk_live_...` (secret) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_live_...` (switches checkout on) |
+| `STRIPE_TAX_RATE_ID` | `txr_...` |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` |
+| `ORDERS_WEBHOOK_URL` | optional: Slack/Zapier/Make URL that gets each new order |
+
+5. **Redeploy**, then test with card `4242 4242 4242 4242` while on test keys. Switch to live keys when it works.
+6. Paid orders appear in the Stripe dashboard and app. Customers get Stripe's email receipt.
+
+`npm run test:stripe` runs 11 checks against a local stand-in for Stripe.
+
 ## Connect Clover (products, stock and payments)
 
 The site is built to run on HatWear's Clover account:

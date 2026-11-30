@@ -9,6 +9,7 @@ import cloverRaw from "@/data/clover-raw.generated.json";
 import { mapCloverCatalog, type CloverRaw } from "@/lib/clover/map";
 import { STYLES, STYLE_BY_ID } from "@/data/styles";
 import type { Availability, League, Product, ProductType } from "@/data/types";
+import { getOwnerProduct } from "@/lib/owner-products";
 
 export { LEAGUES, TEAMS_BY_LEAGUE, TYPE_LABELS };
 
@@ -42,7 +43,7 @@ export function getProductBySlug(slug: string): Product | undefined {
 }
 
 export function getProductById(id: string): Product | undefined {
-  return catalog.find((p) => p.id === id);
+  return catalog.find((p) => p.id === id) ?? getOwnerProduct(id);
 }
 
 export function unitsFor(p: Product, colorId?: string, size?: string): number {
