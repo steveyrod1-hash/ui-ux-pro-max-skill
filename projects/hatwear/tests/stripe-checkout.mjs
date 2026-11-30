@@ -29,6 +29,7 @@ const ENV = {
   ORDERS_WEBHOOK_URL: `${MOCK}/hook`,
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_mock",
   NEXT_PUBLIC_SITE_URL: APP,
+  NEXT_PUBLIC_SHIPPING_FLAT_RATE: "8.99",
   NEXT_DIST_DIR: ".next-stripe",
   NO_PROXY: "127.0.0.1,localhost",
   no_proxy: "127.0.0.1,localhost",
@@ -52,13 +53,16 @@ const mock = http.createServer(async (req, res) => {
     const id = `cs_test_${Math.random().toString(36).slice(2, 12)}`;
     const items = [];
     for (let i = 0; p.has(`line_items[${i}][quantity]`); i++) {
-      items.push({ name: p.get(`line_items[${i}][price_data][product_data][name]`), unit: Number(p.get(`line_items[${i}][price_data][unit_amount]`)), qty: Number(p.get(`line_items[${i}][quantity]`)), tax: p.get(`line_items[${i}][tax_rates][0]`) });
+      items.push({ name: p.get(`line_items[${i}][price_data][product_data][name]`), unit: Number(p.get(`line_items[${i}][price_data][unit_amount]`)), qty: Number(p.get(`line_items[${i}][quantity]`)), tax: p.get(`line_items[${i}][tax_rates][0]`), dynTax: p.get(`line_items[${i}][dynamic_tax_rates][0]`) });
     }
     const subtotal = items.reduce((n, i) => n + i.unit * i.qty, 0);
-    const tax = Math.round(subtotal * 0.09);
+    const shipAmt = Number(p.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") || 0);
+    const ships = p.has("shipping_address_collection[allowed_countries][0]");
+    const tax = Math.round(subtotal * 0.09); // mock ships to a CA address
+    const shipFields = ships ? { shipping_cost: { amount_total: shipAmt }, shipping_details: { name: "Test Customer", address: { line1: "1 Main St", city: "Stockton", state: "CA", postal_code: "95207" } } } : {};
     const s = {
-      id, url: `${MOCK}/pay/${id}`, status: "open", payment_status: "unpaid", amount_subtotal: subtotal, amount_total: subtotal + tax, total_details: { amount_tax: tax },
-      success_url: p.get("success_url"), cancel_url: p.get("cancel_url"), metadata: { summary: p.get("metadata[summary]") },
+      ...shipFields, id, url: `${MOCK}/pay/${id}`, status: "open", payment_status: "unpaid", amount_subtotal: subtotal, amount_total: subtotal + tax + shipAmt, total_details: { amount_tax: tax },
+      success_url: p.get("success_url"), cancel_url: p.get("cancel_url"), metadata: { summary: p.get("metadata[summary]"), fulfillment: p.get("metadata[fulfillment]") },
       customer_details: { name: "Test Customer", email: "test@example.com", phone: "+12095550147" },
       line_items: { data: items.map((i) => ({ description: i.name, quantity: i.qty, amount_total: i.unit * i.qty })) },
       _params: Object.fromEntries(p), _items: items,
@@ -113,7 +117,7 @@ const run = (cmd, args) =>
     child.stderr.on("data", (d) => (out += d));
     child.on("close", (status) => resolve({ status, out }));
   });
-const post = (p, body, headers = {}) => fetch(APP + p, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
+const post = (p, body, headers = {}) => fetch(APP + p, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 250) + 1}`, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const ROYALS = { productId: "snap-mlb-kansas-city-royals", colorId: "team", size: "One size", qty: 2 };
 const sign = (payload, t = Math.floor(Date.now() / 1000)) => `t=${t},v1=${createHmac("sha256", SECRET).update(`${t}.${payload}`).digest("hex")}`;
 
@@ -140,6 +144,23 @@ try {
     expect(it.unit === 3999 && it.qty === 2 && it.tax === "txr_test_stockton" && /Kansas City Royals Classic Snapback/.test(it.name), JSON.stringify(it));
     expect(s.success_url === `${APP}/checkout/success?session_id={CHECKOUT_SESSION_ID}` && s.cancel_url === `${APP}/checkout?canceled=1`, s.success_url);
     expect(s._params["phone_number_collection[enabled]"] === "true" && s._params.mode === "payment", "missing params");
+  });
+  await check("shipping: US address, flat rate, tax only for California addresses", async () => {
+    const out = await post("/api/checkout/stripe", { lines: [ROYALS], fulfillment: "ship", shipState: "NV", idempotencyKey: crypto.randomUUID() });
+    expect(out.ok && !state.created.at(-1)._items[0].tax, "out-of-state shipment was taxed");
+    expect((await post("/api/checkout/stripe", { lines: [ROYALS], fulfillment: "ship", idempotencyKey: crypto.randomUUID() })).status === 400, "ship without state accepted");
+    const r = await post("/api/checkout/stripe", { lines: [ROYALS], fulfillment: "ship", shipState: "CA", idempotencyKey: crypto.randomUUID() });
+    expect(r.ok, `status ${r.status}`);
+    const s = state.created.at(-1)._params;
+    expect(s["shipping_address_collection[allowed_countries][0]"] === "US" && s["shipping_options[0][shipping_rate_data][fixed_amount][amount]"] === "899", JSON.stringify(s));
+    const it = state.created.at(-1)._items[0];
+    expect(it.tax === "txr_test_stockton", `CA shipment not taxed: ${JSON.stringify(it)}`);
+    expect(s["metadata[fulfillment]"] === "ship", "fulfillment missing");
+  });
+  await check("pickup orders always get the fixed 9% rate and no address form", async () => {
+    await post("/api/checkout/stripe", { lines: [ROYALS], fulfillment: "pickup", idempotencyKey: crypto.randomUUID() });
+    const s = state.created.at(-1);
+    expect(s._items[0].tax === "txr_test_stockton" && !s._params["shipping_address_collection[allowed_countries][0]"], JSON.stringify(s._params));
   });
   await check("a client-sent price is ignored", async () => {
     await post("/api/checkout/stripe", { lines: [{ ...ROYALS, qty: 1, price: 1 }], idempotencyKey: crypto.randomUUID() });
@@ -194,6 +215,21 @@ try {
     const t = await p.textContent("main");
     expect(/You're all set, Test/.test(t) && /Kansas City Royals Classic Snapback/.test(t) && /\$43\.59/.test(t), t.slice(0, 300));
     await p.waitForFunction(() => !document.querySelector('header button[aria-label^="Cart"] span'));
+    await b.close();
+  });
+  await check("browser: choosing shipping shows the address and shipping cost on the confirmation", async () => {
+    const b = await chromium.launch();
+    const p = await b.newPage();
+    await p.goto(`${APP}/snapbacks/new-york-yankees`, { waitUntil: "networkidle" });
+    await p.click('[data-testid="add-to-bag"] button:has-text("Add to bag")');
+    await p.goto(`${APP}/checkout`, { waitUntil: "networkidle" });
+    await p.locator('[data-testid="fulfillment"] input[value="ship"]').check();
+    await p.selectOption('[data-testid="ship-state"]', "CA");
+    expect((await p.textContent("aside")).includes("$48.98"), "before-tax total with shipping");
+    await Promise.all([p.waitForURL(/\/checkout\/success/), p.click('[data-testid="pay"]')]);
+    const t = await p.textContent('[data-testid="ship-to"]');
+    expect(/1 Main St/.test(t) && /Stockton CA 95207/.test(t), t);
+    expect((await p.textContent("main")).includes("$8.99"), "shipping line missing");
     await b.close();
   });
   await check("sample product pages say they're not sold online", async () => {

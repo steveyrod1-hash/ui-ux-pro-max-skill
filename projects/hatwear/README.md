@@ -105,7 +105,14 @@ The checkout sends customers to Stripe's secure payment page, where they can pay
 5. **Redeploy**, then test with card `4242 4242 4242 4242` while on test keys. Switch to live keys when it works.
 6. Paid orders appear in the Stripe dashboard and app. Customers get Stripe's email receipt.
 
-`npm run test:stripe` runs 11 checks against a local stand-in for Stripe.
+### Shipping
+- **Flat rate:** set `NEXT_PUBLIC_SHIPPING_FLAT_RATE` (for example `8.99`) in Vercel and redeploy. Checkout then offers **Ship it** (US only) or **Pick up in store** (free). Without it, checkout is pickup only.
+- **How it works:** shipped orders collect the address on Stripe's page. The customer picks their state first.
+- **Sales tax:** the tax rate (`STRIPE_TAX_RATE_ID`) applies to pickup orders and to orders shipped within California. Other states aren't charged.
+- **Mismatches:** if the address entered doesn't match the chosen state, the order alert says so.
+- **Settings:** delivery estimate and allowed states are in `shipping` in `src/content/site.ts`.
+
+`npm run test:stripe` runs 14 checks against a local stand-in for Stripe.
 
 ## Connect Clover (products, stock and payments)
 
