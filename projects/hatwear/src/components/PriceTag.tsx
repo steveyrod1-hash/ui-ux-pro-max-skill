@@ -16,6 +16,7 @@ export function PriceTag({ product, size = "sm", showSave = true, className = ""
   const now = useNow();
   const { price, was, deal } = priceFor(product, now);
   const s = SIZES[size];
+  if (product.priceOnRequest) return <p className={`${s.now} ${className}`}>Ask in store</p>;
   if (!deal || was === undefined) return <p className={`${s.now} tabular-nums ${className}`}>{money(price)}</p>;
   return (
     <p className={`flex items-baseline gap-x-2 gap-y-1 whitespace-nowrap tabular-nums ${showSave ? "flex-wrap" : ""} ${className}`}>

@@ -11,8 +11,7 @@ import { ProductArt } from "@/components/ProductArt";
 import { RevealImage, Stagger, StaggerItem } from "@/components/Reveal";
 import { AddressBlock, HoursList, MapFrame, StoreActions } from "@/components/StoreVisit";
 import { ArrowIcon } from "@/components/Icons";
-import { getAllProducts, getNewArrivals, LEAGUES, TEAMS_BY_LEAGUE, teamCounts, unitsFor } from "@/lib/catalog";
-import { TEAM_CODES } from "@/data/catalog";
+import { getAllProducts, getNewArrivals, LEAGUES, TEAMS_BY_LEAGUE, teamCounts, unitsFor, TEAM_CODES } from "@/lib/catalog";
 import type { ArtColors, ProductType } from "@/data/types";
 import { DEMO_CATALOG } from "@/content/site";
 
@@ -77,12 +76,28 @@ export default function Home() {
   const all = getAllProducts();
   // Featured collection: newest arrivals, topped up with in-stock hats.
   const isHeadwear = (p: (typeof all)[number]) => !["hoodie", "windbreaker"].includes(p.type);
-  const featured = getNewArrivals(20).filter(isHeadwear).slice(0, 10);
+  // Local favourites first when showing the store's own hats.
+  const PICKS = [
+    "snap-mlb-san-francisco-giants",
+    "beanie-49ers-striped-pom-knit",
+    "snap-nfl-san-francisco-49ers",
+    "beanie-sacramento-kings-beanie",
+    "snap-mlb-los-angeles-dodgers",
+    "beanie-golden-state-warriors-royal-gold-cuff-knit",
+    "snap-nfl-las-vegas-raiders",
+    "beanie-los-angeles-lakers-beanie",
+    "snap-mlb-oakland-athletics",
+    "snap-nfl-dallas-cowboys",
+  ];
+  const featured = [...PICKS.map((id) => all.find((p) => p.id === id)).filter((p): p is (typeof all)[number] => !!p), ...getNewArrivals(20).filter(isHeadwear)].slice(0, 10);
   for (const p of all) {
     if (featured.length >= 10) break;
     if (!featured.includes(p) && unitsFor(p) > 0 && isHeadwear(p)) featured.push(p);
   }
   const countFor = (types: ProductType[]) => all.filter((p) => types.includes(p.type)).length;
+  // Only show styles the store has online; the big feature tile layout needs all five.
+  const tiles = STYLES.filter((s) => countFor(s.types) > 0);
+  const full = tiles.length === STYLES.length;
 
   return (
     <>
@@ -112,16 +127,18 @@ export default function Home() {
       {/* Shop by style */}
       <section className="shell py-16 sm:py-24" aria-labelledby="styles-title">
         <SectionHeading id="styles-title" eyebrow="Find your fit" title="Shop by style" action={{ href: "/shop", label: "Shop all" }} />
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:grid-rows-2">
-          {STYLES.map((s, i) => (
+        <div className={`mt-8 grid gap-3 sm:gap-4 ${full ? "grid-cols-2 lg:grid-cols-4 lg:grid-rows-2" : "grid-cols-1 sm:grid-cols-2"}`}>
+          {tiles.map((s, j) => {
+            const i = full ? j : -1;
+            return (
             <RevealImage
               key={s.label}
-              delay={i * 0.06}
+              delay={j * 0.06}
               className={i === 0 ? "col-span-2 row-span-1 lg:row-span-2" : ""}
             >
-              <Link href={s.href} className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] p-5 sm:p-6 ${TONE[s.tone]} ${i === 0 ? "min-h-[21rem] lg:min-h-[34rem]" : "min-h-[15rem] lg:min-h-[16.5rem]"}`}>
+              <Link href={s.href} className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] p-5 sm:p-6 ${TONE[s.tone]} ${i === 0 ? "min-h-[21rem] lg:min-h-[34rem]" : full ? "min-h-[15rem] lg:min-h-[16.5rem]" : "min-h-[18rem] lg:min-h-[24rem]"}`}>
                 <div className="relative z-10">
-                  <h3 className={`uppercase italic ${i === 0 ? "text-[clamp(2.2rem,1.6rem+2.6vw,4rem)]" : "text-[1.08rem] max-sm:[font-variation-settings:'wdth'_100] min-[400px]:text-[1.2rem] sm:text-[clamp(1.35rem,1rem+1.1vw,1.95rem)]"}`}>{s.label}</h3>
+                  <h3 className={`uppercase italic ${i === 0 || !full ? "text-[clamp(2.2rem,1.6rem+2.6vw,4rem)]" : "text-[1.08rem] max-sm:[font-variation-settings:'wdth'_100] min-[400px]:text-[1.2rem] sm:text-[clamp(1.35rem,1rem+1.1vw,1.95rem)]"}`}>{s.label}</h3>
                   <p className={`mt-2 max-w-[13rem] text-sm ${s.tone === "dark" ? "text-steel" : s.tone === "royal" ? "text-white/85" : "text-graphite"}`}>{s.blurb}</p>
                 </div>
                 {s.photo ? (
@@ -142,12 +159,13 @@ export default function Home() {
                 </span>
               </Link>
             </RevealImage>
-          ))}
+            );
+          })}
         </div>
       </section>
 
       {/* Shop by team */}
-      <section className="shell grid gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-16" aria-labelledby="teams-title">
+      <section className="shell grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-16" aria-labelledby="teams-title">
         <div>
           <p className="eyebrow text-stone">MLB · NFL · NBA</p>
           <h2 id="teams-title" className="mt-2 text-[clamp(2.2rem,1.5rem+3vw,3.9rem)] uppercase">
@@ -156,7 +174,7 @@ export default function Home() {
           <p className="mt-4 max-w-sm text-lg text-graphite">
             Baseball, football and basketball. Pick a league, then a team.
           </p>
-          <p className="mt-4 max-w-sm text-sm text-stone">Team merchandise shown here is sample data. Official logos appear only on genuine licensed products and their photos.</p>
+          {DEMO_CATALOG && <p className="mt-4 max-w-sm text-sm text-stone">Team merchandise shown here is sample data. Official logos appear only on genuine licensed products and their photos.</p>}
           <Link href="/snapbacks" className="group mt-6 inline-flex min-h-11 items-center gap-2 font-semibold">
             Classic snapbacks for 59 MLB and NFL teams <ArrowIcon size={18} className="transition-transform group-hover:translate-x-1" />
           </Link>

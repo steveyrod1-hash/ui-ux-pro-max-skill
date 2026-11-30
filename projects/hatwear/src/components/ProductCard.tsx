@@ -13,6 +13,8 @@ import { ProductMedia } from "./ProductMedia";
 import { PurchasePanel, WishButton } from "./PurchasePanel";
 import { Modal } from "./Modal";
 import { ArrowIcon, PlusIcon } from "./Icons";
+import { productHref } from "@/lib/owner-products";
+import { hasPhotos } from "./ProductMedia";
 
 export function QuickView({ product, open, onClose, initialColor }: { product: Product; open: boolean; onClose: () => void; initialColor: string }) {
   const [colorId, setColorId] = useState(initialColor);
@@ -25,7 +27,7 @@ export function QuickView({ product, open, onClose, initialColor }: { product: P
               <ProductMedia product={product} colorId={colorId} className="size-full" />
             </motion.div>
           </AnimatePresence>
-          <span className="absolute bottom-3 left-3 text-xs font-medium text-graphite">Illustration</span>
+          {!hasPhotos(product) && <span className="absolute bottom-3 left-3 text-xs font-medium text-graphite">Illustration</span>}
         </div>
         <div className="p-5 sm:p-8">
           <p className="text-sm text-stone">
@@ -35,7 +37,7 @@ export function QuickView({ product, open, onClose, initialColor }: { product: P
           <PriceTag product={product} size="md" className="mt-2" />
           <div className="stitch my-5 text-ink/40" aria-hidden="true" />
           <PurchasePanel product={product} colorId={colorId} onColorChange={setColorId} compact />
-          <Link href={`/product/${product.slug}?color=${colorId}`} onClick={onClose} className="link mt-6 inline-flex items-center gap-2 font-semibold">
+          <Link href={productHref(product, colorId)} onClick={onClose} className="link mt-6 inline-flex items-center gap-2 font-semibold">
             Full details <ArrowIcon size={18} />
           </Link>
         </div>
@@ -51,7 +53,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const total = unitsFor(product);
   const deal = dealFor(product.id, useNow());
   const colorUnits = unitsFor(product, colorId);
-  const href = `/product/${product.slug}${colorId !== product.colorways[0].id ? `?color=${colorId}` : ""}`;
+  const href = product.href ?? `/product/${product.slug}${colorId !== product.colorways[0].id ? `?color=${colorId}` : ""}`;
   const altView = product.type === "hoodie" || product.type === "windbreaker" || product.type === "beanie" ? "back" : "side";
 
   return (
@@ -93,7 +95,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         >
           Quick view
         </button>
-        <span className="pointer-events-none absolute bottom-2 left-3 text-[0.68rem] font-medium text-stone md:group-hover:opacity-0">Illustration</span>
+        {!hasPhotos(product) && <span className="pointer-events-none absolute bottom-2 left-3 text-[0.68rem] font-medium text-stone md:group-hover:opacity-0">Illustration</span>}
       </div>
 
       <div className="flex flex-1 flex-col p-3 sm:p-4">
@@ -110,7 +112,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           <p className="whitespace-nowrap text-[0.76rem] text-stone">{sizeRangeLabel(product.sizes)}</p>
         </div>
         <div className="relative z-10 -mb-1 -ml-1 mt-1.5 flex items-center gap-0.5">
-          {product.colorways.map((c) => (
+          {product.colorways.length > 1 && product.colorways.map((c) => (
             <button
               key={c.id}
               type="button"

@@ -22,18 +22,19 @@ const photos = (dir: string, name: string): ProductImage[] =>
 
 type Raw = { slug: string; team: string; league: string; name?: string; soldOut?: boolean; description?: string; pom?: boolean };
 
-function make(r: Raw, o: { id: string; name: string; type: "snapback" | "beanie"; price: number; href: string; dir: string; description: string }): Product {
+function make(r: Raw, o: { id: string; name: string; type: "snapback" | "beanie"; price: number | null; href: string; dir: string; description: string }): Product {
   return {
     id: o.id,
     slug: r.slug,
     name: o.name,
     type: o.type,
     style: o.type === "beanie" ? (r.pom ? "pom-beanie" : "cuff-beanie") : "snapback",
-    brand: r.team,
+    brand: "HatWear",
     league: (["MLB", "NFL", "NBA"].includes(r.league) ? r.league : undefined) as Product["league"],
     team: r.team,
     mark: "",
-    price: o.price,
+    price: o.price ?? 0,
+    ...(o.price == null ? { priceOnRequest: true } : {}),
     colorways: [{ id: COLOR, name: "Team colours", family: "Navy", swatch: ART.crown, art: ART }],
     sizes: [ONE_SIZE],
     stock: { [COLOR]: { [ONE_SIZE]: r.soldOut ? 0 : MAX_PER_ORDER } },
@@ -65,7 +66,7 @@ export const OWNER_PRODUCTS: Product[] = [
         }),
       )
     : []),
-  ...(beaniePrice
+  ...(true
     ? (beanieData.beanies as Raw[]).map((b) =>
         make(b, {
           id: `beanie-${b.slug}`,
@@ -85,3 +86,72 @@ export const getOwnerProduct = (id: string) => BY_ID.get(id);
 export const snapbackProductId = (league: string, slug: string) => `snap-${league.toLowerCase()}-${slug}`;
 export const beanieProductId = (slug: string) => `beanie-${slug}`;
 export const productHref = (p: Pick<Product, "slug" | "href">, colorId?: string) => p.href ?? `/product/${p.slug}${colorId ? `?color=${colorId}` : ""}`;
+
+/** Short codes shown next to team names in menus. */
+export const OWNER_TEAM_CODES: Record<string, string> = {
+ "Arizona Diamondbacks": "ARI",
+ "Athletics (Oakland A’s)": "ATH",
+ "Atlanta Braves": "ATL",
+ "Baltimore Orioles": "BAL",
+ "Boston Red Sox": "BOS",
+ "Chicago Cubs": "CHC",
+ "Chicago White Sox": "CWS",
+ "Cincinnati Reds": "CIN",
+ "Cleveland Guardians": "CLE",
+ "Colorado Rockies": "COL",
+ "Detroit Tigers": "DET",
+ "Houston Astros": "HOU",
+ "Kansas City Royals": "KC",
+ "Los Angeles Angels": "LAA",
+ "Los Angeles Dodgers": "LAD",
+ "Miami Marlins": "MIA",
+ "Milwaukee Brewers": "MIL",
+ "Minnesota Twins": "MIN",
+ "New York Mets": "NYM",
+ "New York Yankees": "NYY",
+ "Philadelphia Phillies": "PHI",
+ "Pittsburgh Pirates": "PIT",
+ "San Diego Padres": "SD",
+ "San Francisco Giants": "SF",
+ "Seattle Mariners": "SEA",
+ "St. Louis Cardinals": "STL",
+ "Texas Rangers": "TEX",
+ "Toronto Blue Jays": "TOR",
+ "Washington Nationals": "WSH",
+ "Arizona Cardinals": "ARI",
+ "Atlanta Falcons": "ATL",
+ "Baltimore Ravens": "BAL",
+ "Buffalo Bills": "BUF",
+ "Carolina Panthers": "CAR",
+ "Chicago Bears": "CHI",
+ "Cincinnati Bengals": "CIN",
+ "Cleveland Browns": "CLE",
+ "Dallas Cowboys": "DAL",
+ "Detroit Lions": "DET",
+ "Green Bay Packers": "GB",
+ "Houston Texans": "HOU",
+ "Indianapolis Colts": "IND",
+ "Kansas City Chiefs": "KC",
+ "Las Vegas Raiders": "LV",
+ "Los Angeles Chargers": "LAC",
+ "Los Angeles Rams": "LAR",
+ "Miami Dolphins": "MIA",
+ "Minnesota Vikings": "MIN",
+ "New England Patriots": "NE",
+ "New Orleans Saints": "NO",
+ "New York Giants": "NYG",
+ "New York Jets": "NYJ",
+ "Philadelphia Eagles": "PHI",
+ "Pittsburgh Steelers": "PIT",
+ "San Francisco 49ers": "SF",
+ "Seattle Seahawks": "SEA",
+ "Tampa Bay Buccaneers": "TB",
+ "Tennessee Titans": "TEN",
+ "Washington Commanders": "WAS",
+ "Chicago Bulls": "CHI",
+ "Golden State Warriors": "GSW",
+ "Los Angeles Lakers": "LAL",
+ "Sacramento Kings": "SAC",
+ "Brooklyn Nets": "BKN",
+ "Los Angeles Clippers": "LAC"
+};

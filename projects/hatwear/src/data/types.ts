@@ -84,6 +84,8 @@ export interface Product {
   variantIds?: Record<string, Record<string, string>>;
   /** Where the product came from. "owner" = the store's own collections (snapbacks, beanies). */
   source?: "sample" | "clover" | "owner";
+  /** No online price yet: shows "Ask in store" and can't be added to the bag. */
+  priceOnRequest?: boolean;
   /** Page for this product when it isn't under /product/<slug>. */
   href?: string;
 }

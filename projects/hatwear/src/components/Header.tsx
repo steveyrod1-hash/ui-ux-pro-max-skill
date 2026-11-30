@@ -15,7 +15,8 @@ import { LEAGUES, searchProducts, styleCounts, TEAMS_BY_LEAGUE, TYPE_LABELS } fr
 import { money } from "@/lib/format";
 import { activeDeals, priceFor } from "@/lib/deals";
 import { useNow } from "@/lib/use-now";
-import { mapLinks, site } from "@/content/site";
+import { DEMO_CATALOG, mapLinks, site } from "@/content/site";
+import { productHref } from "@/lib/owner-products";
 
 type MenuId = "shop" | "teams";
 type NavItem = { label: string; href: string; menu?: MenuId; deals?: boolean; match: (p: string, q: URLSearchParams) => boolean };
@@ -52,13 +53,13 @@ function MobileShopMenu({ onNavigate }: { onNavigate?: () => void }) {
   const counts = styleCounts();
   return (
     <div className="space-y-5 pb-5 pt-1">
-      {STYLE_GROUPS.map((g) => (
+      {STYLE_GROUPS.filter((g) => DEMO_CATALOG || STYLES.some((s) => s.group === g.id && counts[s.id])).map((g) => (
         <div key={g.id}>
           <Link href={GROUP_LINKS[g.id].href} onClick={onNavigate} className="inline-flex items-center gap-2 font-display text-lg font-black uppercase">
             {g.label} <ArrowIcon size={16} className="text-bone/50" />
           </Link>
           <ul className="mt-2 flex flex-wrap gap-2">
-            {STYLES.filter((s) => s.group === g.id).map((s) => (
+            {STYLES.filter((s) => s.group === g.id && (DEMO_CATALOG || counts[s.id])).map((s) => (
               <li key={s.id}>
                 <Link href={`/shop?style=${s.id}`} onClick={onNavigate} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-bone/25 px-3.5 text-sm hover:border-bone">
                   {s.label}
@@ -252,7 +253,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
                   {results.map((p) => (
                     <li key={p.id}>
                       <Link
-                        href={`/product/${p.slug}`}
+                        href={productHref(p)}
                         onClick={onClose}
                         className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-felt"
                       >
@@ -262,7 +263,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
                         <span className="min-w-0">
                           <span className="block truncate font-semibold">{p.name}</span>
                           <span className="text-sm text-stone">
-                            {TYPE_LABELS[p.type]} · {money(priceFor(p).price)}
+                            {TYPE_LABELS[p.type]} · {p.priceOnRequest ? "Ask in store" : money(priceFor(p).price)}
                           </span>
                         </span>
                       </Link>
@@ -286,7 +287,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         ) : (
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="mr-1 text-sm text-stone">Try</span>
-            {["Fitted", "49ers", "Warriors", "Beanie", "Trucker", "Hoodie"].map((t) => (
+            {["49ers", "Giants", "Raiders", "Dodgers", "Warriors", "Beanie"].map((t) => (
               <button
                 key={t}
                 type="button"

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAllProducts, getProductBySlug, getRelated, TYPE_LABELS } from "@/lib/catalog";
 import { ProductDetail } from "@/components/product/ProductDetail";
 import { ProductCard } from "@/components/ProductCard";
 import { productJsonLd } from "@/lib/seo";
 
 export function generateStaticParams() {
-  return getAllProducts().map((p) => ({ slug: p.slug }));
+  return getAllProducts().filter((p) => !p.href).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -25,6 +25,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const product = getProductBySlug(slug);
   if (!product) notFound();
+  if (product.href) redirect(product.href);
   const related = getRelated(product, 4);
 
   return (

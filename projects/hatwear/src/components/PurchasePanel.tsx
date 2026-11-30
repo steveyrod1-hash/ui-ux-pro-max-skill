@@ -215,6 +215,15 @@ export function PurchasePanel({
     setTimeout(() => setAdded(false), 1800);
   };
 
+  if (product.priceOnRequest) {
+    return (
+      <div className="rounded-[var(--radius-btn)] bg-felt p-4 text-graphite" data-testid="price-on-request">
+        Price and stock are confirmed in store.{" "}
+        <Link href={product.href ?? "/store"} className="link font-semibold text-ink">See all photos</Link> or call the store to check it's on the wall.
+      </div>
+    );
+  }
+
   if (!DEMO_CHECKOUT && product.source !== "owner" && product.source !== "clover") {
     return (
       <p className="rounded-[var(--radius-btn)] bg-felt p-4 text-graphite" data-testid="preview-only">

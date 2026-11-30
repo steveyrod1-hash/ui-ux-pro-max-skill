@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : 0.8,
   }));
-  const products = getAllProducts().map((p) => ({ url: `${site.url}/product/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 }));
+  const products = getAllProducts().filter((p) => !p.href).map((p) => ({ url: `${site.url}/product/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 }));
   const snapbacks = getClassicSnapbacks().map((h) => ({ url: `${site.url}/snapbacks/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.6 }));
   const beanies = getTeamBeanies().map((b) => ({ url: `${site.url}/beanies/${b.slug}`, changeFrequency: "weekly" as const, priority: 0.6 }));
   return [...pages, ...products, ...snapbacks, ...beanies];
