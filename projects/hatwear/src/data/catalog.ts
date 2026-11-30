@@ -8,7 +8,10 @@
 import type { ColorFamily, Colorway, League, Product, ProductType } from "./types";
 import { DEFAULT_STYLE } from "./styles";
 
-export const FITTED_SIZES = ["6 7/8", "7", "7 1/8", "7 1/4", "7 3/8", "7 1/2", "7 5/8", "7 3/4", "7 7/8", "8"];
+/** Every fitted size the store carries, smallest to largest. */
+export const FITTED_SIZES = ["6 1/2", "6 5/8", "6 3/4", "6 7/8", "7", "7 1/8", "7 1/4", "7 3/8", "7 1/2", "7 5/8", "7 3/4", "7 7/8", "8", "8 1/8", "8 1/4"];
+/** Size run used by the illustrated sample products. */
+const SAMPLE_FITTED_SIZES = FITTED_SIZES.slice(3, 13);
 export const APPAREL_SIZES = ["S", "M", "L", "XL", "2XL"];
 export const ONE_SIZE = "One size";
 
@@ -120,8 +123,8 @@ function sizesFor(type: ProductType): string[] {
   if (type === "fitted") {
     // Each fitted style carries a contiguous run of sizes, like a real wall.
     const start = Math.floor(rand() * 2);
-    const end = FITTED_SIZES.length - Math.floor(rand() * 2);
-    return FITTED_SIZES.slice(start, end);
+    const end = SAMPLE_FITTED_SIZES.length - Math.floor(rand() * 2);
+    return SAMPLE_FITTED_SIZES.slice(start, end);
   }
   if (type === "hoodie" || type === "windbreaker") return APPAREL_SIZES.slice(0, 4 + Math.floor(rand() * 2));
   if (type === "bucket") return ["S/M", "L/XL"];

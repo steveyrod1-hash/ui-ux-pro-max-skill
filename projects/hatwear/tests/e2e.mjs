@@ -136,6 +136,7 @@ const browser = await chromium.launch();
     const total = parseInt(await page.locator('#results p[aria-live]').textContent());
     await page.locator('aside[aria-label="Filters"] label:has-text("Fitted") input').first().check();
     await page.waitForURL(/type=fitted/);
+    await page.waitForFunction(() => /^\d/.test(document.querySelector("#results p[aria-live]")?.textContent ?? ""));
     const fitted = parseInt(await page.locator('#results p[aria-live]').textContent());
     expect(fitted > 0 && fitted < total, `fitted count ${fitted} vs total ${total}`);
     const sizeToggle = page.locator('aside[aria-label="Filters"] button[aria-expanded]:has-text("Size")');
@@ -144,6 +145,7 @@ const browser = await chromium.launch();
     await page.waitForURL(/size=7/);
     await page.locator('aside[aria-label="Filters"] label:has(input[role="switch"])').click();
     await page.waitForURL(/instock=1/);
+    await page.waitForFunction(() => /^\d/.test(document.querySelector("#results p[aria-live]")?.textContent ?? ""));
     const narrowed = parseInt(await page.locator('#results p[aria-live]').textContent());
     expect(narrowed > 0 && narrowed <= fitted, `narrowed ${narrowed}`);
     const types = await page.locator("#results article > div:nth-child(2) > p:first-child").allTextContents();
@@ -341,6 +343,17 @@ const browser = await chromium.launch();
     await page.waitForFunction(() => document.querySelector('[data-testid="view-label"]').textContent.includes("Back"));
     await page.goto(BASE + "/shop?type=beanie", { waitUntil: "networkidle" });
     expect((await page.locator('[data-testid="shop-beanies"] a[href^="/beanies/"]').count()) >= 6, "beanie strip missing in shop");
+  });
+
+  await check("fitted hats page shows the store's size chart, 6 1/2 to 8 1/4", async () => {
+    await page.goto(BASE + "/shop?type=fitted", { waitUntil: "networkidle" });
+    const chart = page.locator('[data-testid="fitted-size-chart"]');
+    await chart.waitFor();
+    expect((await chart.locator("tbody tr").count()) === 15, "expected 15 sizes");
+    const t = await chart.textContent();
+    expect(t.includes("6 1/2") && t.includes("20 3/4") && t.includes("52 cm") && t.includes("8 1/4") && t.includes("26 1/4") && t.includes("66 cm"), "chart rows wrong");
+    await page.goto(BASE + "/shop?type=snapback", { waitUntil: "networkidle" });
+    expect((await page.locator('[data-testid="fitted-size-chart"]').count()) === 0, "chart should only show on fitted");
   });
 
   await check("snapback gallery: four views, thumbnails and arrows change the main image", async () => {
