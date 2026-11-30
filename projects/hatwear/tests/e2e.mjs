@@ -1,7 +1,7 @@
 /**
  * End-to-end checks for the HatWear storefront.
  *
- *   npm run build && ADMIN_TOKEN=test-admin-token-123 npm start   # in one terminal
+ *   NEXT_PUBLIC_SAMPLE_CATALOG=1 npm run build && ADMIN_TOKEN=test-admin-token-123 npm start   # in one terminal
  *   npm run test:e2e                                              # in another
  *
  * Requires Playwright with Chromium (npm i -D playwright && npx playwright install chromium).

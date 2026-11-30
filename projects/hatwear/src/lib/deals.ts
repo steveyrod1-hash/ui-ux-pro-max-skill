@@ -3,7 +3,7 @@
  * customer sees is exactly the price Clover charges.
  */
 import { liveDeals, sampleDeals, type Deal } from "@/content/deals";
-import { getProductById, getProductBySlug, IS_LIVE_CATALOG, registerPriceResolver } from "@/lib/catalog";
+import { getProductById, getProductBySlug, IS_SAMPLE_CATALOG, registerPriceResolver } from "@/lib/catalog";
 import type { Product } from "@/data/types";
 
 function fromEnv(): Deal[] | null {
@@ -19,7 +19,7 @@ function fromEnv(): Deal[] | null {
 }
 
 /** All configured deals for the current catalog (sample deals only in preview mode). */
-const configured: Deal[] = fromEnv() ?? (IS_LIVE_CATALOG ? liveDeals : sampleDeals);
+const configured: Deal[] = fromEnv() ?? (IS_SAMPLE_CATALOG ? sampleDeals : liveDeals);
 
 export interface ActiveDeal extends Deal {
   productObj: Product;
@@ -31,7 +31,7 @@ export interface ActiveDeal extends Deal {
 function valid(d: Deal): ActiveDeal | null {
   const p = getProductBySlug(d.product);
   const ends = Date.parse(d.endsAt);
-  if (!p || !Number.isFinite(ends) || !(d.salePrice > 0) || d.salePrice >= p.price) return null;
+  if (!p || p.priceOnRequest || !Number.isFinite(ends) || !(d.salePrice > 0) || d.salePrice >= p.price) return null;
   const save = Math.round((p.price - d.salePrice) * 100) / 100;
   return { ...d, productObj: p, ends, save, percentOff: Math.round((save / p.price) * 100) };
 }
@@ -65,6 +65,6 @@ export function discountCents(productId: string, livePriceCents: number, now = D
   return Math.max(0, livePriceCents - Math.round(d.salePrice * 100));
 }
 
-registerPriceResolver((p) => priceFor(p).price);
+registerPriceResolver((p) => (p.priceOnRequest ? Number.POSITIVE_INFINITY : priceFor(p).price));
 
 export { getProductById };

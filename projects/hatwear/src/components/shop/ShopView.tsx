@@ -243,10 +243,10 @@ export function ShopView({ snapbacks = [], snapbackPrice = 0, beanies = [], bean
         </form>
       </div>
       {(f.type.includes("fitted") || f.style.some((s) => STYLE_BY_ID[s]?.type === "fitted")) && <FittedSizeChart />}
-      {(f.type.includes("snapback") || f.style.includes("snapback")) && snapbacks.length > 0 && (
+      {DEMO_CATALOG && (f.type.includes("snapback") || f.style.includes("snapback")) && snapbacks.length > 0 && (
         <ClassicSnapbackStrip hats={snapbacks} price={snapbackPrice} league={f.league} q={f.q} />
       )}
-      {(f.type.includes("beanie") || f.style.some((s) => STYLE_BY_ID[s]?.type === "beanie")) && beanies.length > 0 && (
+      {DEMO_CATALOG && (f.type.includes("beanie") || f.style.some((s) => STYLE_BY_ID[s]?.type === "beanie")) && beanies.length > 0 && (
         <ClassicSnapbackStrip hats={beanies} price={beaniePrice} league={f.league} q={f.q} basePath="/beanies" title="Team beanies" kind="Beanie" allLabel={`All ${beanies.length} beanies`} />
       )}
       {DEMO_CATALOG && (

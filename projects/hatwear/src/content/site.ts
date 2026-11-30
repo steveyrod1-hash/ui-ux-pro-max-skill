@@ -1,4 +1,4 @@
-import { IS_LIVE_CATALOG } from "@/lib/catalog";
+import { IS_SAMPLE_CATALOG } from "@/lib/catalog";
 import { cloverPublic } from "@/lib/clover/config";
 import { stripePublic } from "@/lib/stripe/config";
 
@@ -140,7 +140,7 @@ export const embroideryPricing = {
 };
 
 /** True while products, prices and stock are sample data (no Clover catalog synced). */
-export const DEMO_CATALOG = !IS_LIVE_CATALOG;
+export const DEMO_CATALOG = IS_SAMPLE_CATALOG;
 
 /** True while online payment isn't connected (no Clover public key). */
 export const DEMO_CHECKOUT = !cloverPublic.enabled && !stripePublic.enabled;

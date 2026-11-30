@@ -4,18 +4,31 @@
  * (Shopify Storefront API, Square, a headless CMS) only means changing the
  * implementations below, not the UI.
  */
-import { LEAGUES, sampleCatalog, TEAMS_BY_LEAGUE, TYPE_LABELS } from "@/data/catalog";
+import { LEAGUES, sampleCatalog, TEAMS_BY_LEAGUE as SAMPLE_TEAMS_BY_LEAGUE, TEAM_CODES as SAMPLE_TEAM_CODES, TYPE_LABELS } from "@/data/catalog";
 import cloverRaw from "@/data/clover-raw.generated.json";
 import { mapCloverCatalog, type CloverRaw } from "@/lib/clover/map";
 import { STYLES, STYLE_BY_ID } from "@/data/styles";
 import type { Availability, League, Product, ProductType } from "@/data/types";
-import { getOwnerProduct } from "@/lib/owner-products";
+import { getOwnerProduct, OWNER_PRODUCTS, OWNER_TEAM_CODES } from "@/lib/owner-products";
 
-export { LEAGUES, TEAMS_BY_LEAGUE, TYPE_LABELS };
+export { LEAGUES, TYPE_LABELS };
 
 // Live Clover inventory when the build synced it; the sample catalog otherwise.
 const live = cloverRaw ? mapCloverCatalog(cloverRaw as unknown as CloverRaw) : [];
-const catalog: Product[] = live.length > 0 ? live : sampleCatalog;
+// Illustrated samples only when asked for (automated tests); the store's own hats otherwise.
+const USE_SAMPLE = process.env.NEXT_PUBLIC_SAMPLE_CATALOG === "1";
+const catalog: Product[] = live.length > 0 ? live : USE_SAMPLE ? sampleCatalog : OWNER_PRODUCTS;
+
+/** True when the site shows the illustrated sample catalog. */
+export const IS_SAMPLE_CATALOG = live.length === 0 && USE_SAMPLE;
+
+export const TEAMS_BY_LEAGUE: Record<League, string[]> = IS_SAMPLE_CATALOG
+  ? SAMPLE_TEAMS_BY_LEAGUE
+  : (Object.fromEntries(
+      LEAGUES.map((l) => [l, [...new Set(catalog.filter((p) => p.league === l && p.team).map((p) => p.team!))].sort()]),
+    ) as Record<League, string[]>);
+
+export const TEAM_CODES: Record<string, string> = { ...OWNER_TEAM_CODES, ...SAMPLE_TEAM_CODES };
 
 /** True when products, prices and stock come from Clover. */
 export const IS_LIVE_CATALOG = live.length > 0;

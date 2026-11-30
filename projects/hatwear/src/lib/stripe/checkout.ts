@@ -33,6 +33,7 @@ export function resolveLines(input: CartLineInput[]) {
     if (!product || !(qty >= 1)) throw new StripeError("An item in your bag is no longer available. Please remove it and try again.", 409);
     if (product.source !== "owner" && product.source !== "clover")
       throw new StripeError(`${product.name} is a preview item and isn't sold online. Remove it from your bag to check out.`, 409);
+    if (product.priceOnRequest) throw new StripeError(`${product.name} doesn't have an online price yet. Ask the store about it.`, 409);
     const color = product.colorways.find((c) => c.id === l.colorId);
     if (!color || !product.sizes.includes(l.size)) throw new StripeError(`Please choose ${product.name} again.`, 409);
     const units = unitsFor(product, color.id, l.size);

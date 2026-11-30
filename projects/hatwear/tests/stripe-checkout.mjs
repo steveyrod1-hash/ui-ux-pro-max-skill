@@ -232,12 +232,19 @@ try {
     expect((await p.textContent("main")).includes("$8.99"), "shipping line missing");
     await b.close();
   });
-  await check("sample product pages say they're not sold online", async () => {
+  await check("the shop lists the store's real hats, not samples", async () => {
     const b = await chromium.launch();
     const p = await b.newPage();
-    const prod = await (await fetch(`${APP}/sitemap.xml`)).text().then((x) => x.match(/\/product\/[a-z0-9-]+/)[0]);
-    await p.goto(APP + prod, { waitUntil: "networkidle" });
-    expect((await p.locator('[data-testid="preview-only"]').count()) === 1, "preview note missing");
+    await p.goto(`${APP}/shop`, { waitUntil: "networkidle" });
+    await p.waitForSelector("#results article h3");
+    const total = parseInt(await p.locator("#results p[aria-live]").textContent());
+    const names = await p.locator("#results article h3").allTextContents();
+    const html = await p.content();
+    expect(total === 59 + 48, `expected 107 products, got ${total}`);
+    expect(names.every((n) => /Classic Snapback|Knit|Beanie/.test(n)), `unexpected: ${names.slice(0, 5)}`);
+    expect(!html.includes("Preview catalog") && !html.includes(">Illustration<"), "sample/preview text shown");
+    await p.goto(`${APP}/product/kansas-city-royals`, { waitUntil: "networkidle" });
+    expect(p.url().endsWith("/snapbacks/kansas-city-royals"), `no redirect: ${p.url()}`);
     await b.close();
   });
   await check("a fake session id doesn't show a confirmation", async () => {

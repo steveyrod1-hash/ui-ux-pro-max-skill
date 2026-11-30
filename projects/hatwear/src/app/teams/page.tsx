@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAllProducts, LEAGUES, TEAMS_BY_LEAGUE, teamCounts } from "@/lib/catalog";
-import { TEAM_CODES } from "@/data/catalog";
+import { getAllProducts, LEAGUES, TEAMS_BY_LEAGUE, teamCounts, TEAM_CODES } from "@/lib/catalog";
 import { TeamBrowser } from "@/components/home/TeamBrowser";
 import { ProductCard } from "@/components/ProductCard";
 import type { League } from "@/data/types";

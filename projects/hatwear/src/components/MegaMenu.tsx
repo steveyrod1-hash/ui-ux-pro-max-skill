@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { STYLE_GROUPS, STYLES, type StyleGroup } from "@/data/styles";
-import { LEAGUES, TEAMS_BY_LEAGUE, styleCounts, teamCounts } from "@/lib/catalog";
-import { TEAM_CODES } from "@/data/catalog";
+import { LEAGUES, TEAMS_BY_LEAGUE, styleCounts, teamCounts, TEAM_CODES } from "@/lib/catalog";
 import type { ArtColors, ProductType } from "@/data/types";
 import { ProductArt } from "./ProductArt";
+import { DEMO_CATALOG } from "@/content/site";
 import { ArrowIcon } from "./Icons";
 
 const NAVY: ArtColors = { crown: "#1d3557", visor: "#1d3557", under: "#2a3a52", button: "#1d3557", mark: "#ffffff", trim: "#ffffff" };
@@ -32,6 +32,8 @@ export function ShopMenu({ onNavigate, id }: { onNavigate: () => void; id: strin
       <div className="shell grid grid-cols-[repeat(4,minmax(0,1fr))_17rem] gap-8 py-8">
         {STYLE_GROUPS.map((g) => {
           const link = GROUP_LINKS[g.id];
+          const styles = STYLES.filter((s) => s.group === g.id && (DEMO_CATALOG || counts[s.id]));
+          if (!styles.length) return null;
           return (
             <div key={g.id}>
               <Link href={link.href} onClick={onNavigate} className="group flex items-center gap-3">
@@ -44,7 +46,7 @@ export function ShopMenu({ onNavigate, id }: { onNavigate: () => void; id: strin
                 </span>
               </Link>
               <ul className="mt-4 space-y-0.5 border-t border-ink/15 pt-3">
-                {STYLES.filter((s) => s.group === g.id).map((s) => (
+                {styles.map((s) => (
                   <li key={s.id}>
                     <Link href={`/shop?style=${s.id}`} onClick={onNavigate} className="flex items-center justify-between rounded-sm px-2 py-1.5 text-[0.95rem] hover:bg-felt">
                       <span>{s.label}</span>
