@@ -47,6 +47,12 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
               <span className="tabular-nums">{money(li.amount_total / 100)}</span>
             </li>
           ))}
+          {!!s.shipping_cost?.amount_total && (
+            <li className="flex justify-between gap-4 py-3 text-steel">
+              <span>Shipping</span>
+              <span className="tabular-nums">{money(s.shipping_cost.amount_total / 100)}</span>
+            </li>
+          )}
           {!!s.total_details?.amount_tax && (
             <li className="flex justify-between gap-4 py-3 text-steel">
               <span>Sales tax</span>
@@ -54,13 +60,23 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
             </li>
           )}
         </ul>
-        <div className="mt-8 rounded-[var(--radius-card)] bg-white/5 p-5">
-          <p className="font-display text-xl font-black uppercase">Pick up in store</p>
-          <p className="mt-1 text-bone/85">{fullAddress}. HatWear will contact you when your order is ready. Bring your receipt email.</p>
-          <a href={mapLinks.google} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-ghost-light mt-4">
-            <PinIcon size={18} /> Directions
-          </a>
-        </div>
+        {s.metadata?.fulfillment === "ship" ? (
+          <div className="mt-8 rounded-[var(--radius-card)] bg-white/5 p-5" data-testid="ship-to">
+            <p className="font-display text-xl font-black uppercase">Shipping to</p>
+            <p className="mt-1 text-bone/85">
+              {[s.shipping_details?.name, s.shipping_details?.address?.line1, s.shipping_details?.address?.line2, [s.shipping_details?.address?.city, s.shipping_details?.address?.state, s.shipping_details?.address?.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ")}
+            </p>
+            <p className="mt-2 text-bone/85">HatWear ships from Stockton and emails you when it's on the way.</p>
+          </div>
+        ) : (
+          <div className="mt-8 rounded-[var(--radius-card)] bg-white/5 p-5">
+            <p className="font-display text-xl font-black uppercase">Pick up in store</p>
+            <p className="mt-1 text-bone/85">{fullAddress}. HatWear will contact you when your order is ready. Bring your receipt email.</p>
+            <a href={mapLinks.google} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-ghost-light mt-4">
+              <PinIcon size={18} /> Directions
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );

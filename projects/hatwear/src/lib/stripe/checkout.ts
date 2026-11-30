@@ -2,7 +2,7 @@ import "server-only";
 import { getProductById, unitsFor } from "@/lib/catalog";
 import { priceFor } from "@/lib/deals";
 import { productHref } from "@/lib/owner-products";
-import { fullAddress, site } from "@/content/site";
+import { fullAddress, shipping, site } from "@/content/site";
 import { stripe, StripeError } from "./api";
 import { stripeServerConfig } from "./config";
 
@@ -17,6 +17,8 @@ export interface CheckoutSession {
   amount_total: number | null;
   total_details?: { amount_tax?: number } | null;
   customer_details?: { name?: string | null; email?: string | null; phone?: string | null } | null;
+  shipping_details?: { name?: string | null; address?: { line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null } | null } | null;
+  shipping_cost?: { amount_total?: number } | null;
   metadata?: Record<string, string>;
   line_items?: { data: { description: string; quantity: number; amount_total: number }[] };
 }
@@ -41,7 +43,14 @@ export function resolveLines(input: CartLineInput[]) {
   });
 }
 
-export async function createCheckout(input: CartLineInput[], idempotencyKey: string) {
+export type Fulfillment = "pickup" | "ship";
+
+export async function createCheckout(input: CartLineInput[], idempotencyKey: string, fulfillment: Fulfillment = "pickup", shipState = "") {
+  const ship = fulfillment === "ship";
+  if (ship && !shipping.states.includes(shipState)) throw new StripeError("Choose the state you're shipping to.", 400);
+  // Pickup is a California sale: always taxed. Shipped orders: taxed only when shipped within the tax state.
+  const taxed = !ship || shipState === shipping.taxState;
+  if (ship && !shipping.flatRate) throw new StripeError("Shipping isn't available yet. Please choose store pickup.", 400);
   const cfg = stripeServerConfig();
   const lines = resolveLines(input);
   const summary = lines.map((l) => `${l.qty}x ${l.label}`).join("; ");
@@ -67,12 +76,28 @@ export async function createCheckout(input: CartLineInput[], idempotencyKey: str
           },
           ...(cfg.automaticTax ? { tax_behavior: "exclusive" } : {}),
         },
-        ...(cfg.taxRateId && !cfg.automaticTax ? { tax_rates: [cfg.taxRateId] } : {}),
+        ...(cfg.taxRateId && !cfg.automaticTax && taxed ? { tax_rates: [cfg.taxRateId] } : {}),
       })),
       ...(cfg.automaticTax ? { automatic_tax: { enabled: true } } : {}),
-      custom_text: { submit: { message: `Pick up at ${site.name}, ${fullAddress}. We'll contact you when your order is ready.` } },
-      payment_intent_data: { description: `Website order (pickup): ${summary}`.slice(0, 1000), metadata: { pickup: "in store" } },
-      metadata: { summary: summary.slice(0, 500), pickup: "in store" },
+      ...(ship
+        ? {
+            shipping_address_collection: { allowed_countries: shipping.countries },
+            shipping_options: [
+              {
+                shipping_rate_data: {
+                  type: "fixed_amount",
+                  display_name: shipping.label,
+                  fixed_amount: { amount: Math.round((shipping.flatRate ?? 0) * 100), currency: "usd" },
+                  ...(cfg.automaticTax ? { tax_behavior: "exclusive" } : {}),
+                  delivery_estimate: { minimum: { unit: "business_day", value: shipping.estimate.min }, maximum: { unit: "business_day", value: shipping.estimate.max } },
+                },
+              },
+            ],
+            custom_text: { submit: { message: `${site.name} ships from Stockton, CA. You'll get an email when your order ships.` } },
+          }
+        : { custom_text: { submit: { message: `Pick up at ${site.name}, ${fullAddress}. We'll contact you when your order is ready.` } } }),
+      payment_intent_data: { description: `Website order (${ship ? "ship" : "pickup"}): ${summary}`.slice(0, 1000), metadata: { fulfillment } },
+      metadata: { summary: summary.slice(0, 500), fulfillment, ...(ship ? { ship_state: shipState } : {}) },
     },
     idempotencyKey,
   );

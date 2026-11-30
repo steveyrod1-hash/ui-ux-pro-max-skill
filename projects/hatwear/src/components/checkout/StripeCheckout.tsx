@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { money, plural } from "@/lib/format";
 import { ProductMedia } from "@/components/ProductMedia";
 import { stripePublic } from "@/lib/stripe/config";
-import { fullAddress, mapLinks, site } from "@/content/site";
+import { fullAddress, mapLinks, shipping, site } from "@/content/site";
 
 /** Review the bag, then hand off to Stripe's secure payment page. */
 export function StripeCheckout() {
@@ -14,6 +14,9 @@ export function StripeCheckout() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [canceled, setCanceled] = useState(false);
+  const [fulfillment, setFulfillment] = useState<"pickup" | "ship">("pickup");
+  const canShip = !!shipping.flatRate;
+  const [shipState, setShipState] = useState("");
   const key = useRef<string>("");
   useEffect(() => setCanceled(new URLSearchParams(window.location.search).has("canceled")), []);
 
@@ -27,7 +30,7 @@ export function StripeCheckout() {
       const res = await fetch("/api/checkout/stripe", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: key.current, lines: lines.map((l) => ({ productId: l.productId, colorId: l.colorId, size: l.size, qty: l.qty })) }),
+        body: JSON.stringify({ idempotencyKey: key.current, fulfillment, shipState, lines: lines.map((l) => ({ productId: l.productId, colorId: l.colorId, size: l.size, qty: l.qty })) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.message || "Something went wrong. Nothing was charged.");
@@ -110,18 +113,58 @@ export function StripeCheckout() {
               <dd>Added on the payment page</dd>
             </div>
             <div className="flex justify-between">
-              <dt>Pickup</dt>
-              <dd className="font-semibold">Free, in store</dd>
+              <dt>{fulfillment === "ship" ? "Shipping" : "Pickup"}</dt>
+              <dd className="font-semibold tabular-nums">{fulfillment === "ship" ? money(shipping.flatRate ?? 0) : "Free, in store"}</dd>
+            </div>
+            <div className="flex justify-between border-t border-ink/15 pt-2">
+              <dt className="font-semibold">Before tax</dt>
+              <dd className="font-semibold tabular-nums">{money(subtotal + (fulfillment === "ship" ? shipping.flatRate ?? 0 : 0))}</dd>
             </div>
           </dl>
+          {canShip && (
+            <fieldset className="mt-5" data-testid="fulfillment">
+              <legend className="text-sm font-semibold">How do you want it?</legend>
+              <div className="mt-2 grid gap-2">
+                {([
+                  ["ship", `Ship it · ${money(shipping.flatRate ?? 0)}`, `US only, ${shipping.estimate.min}–${shipping.estimate.max} business days after it ships.`],
+                  ["pickup", "Pick up in store · Free", "Sherwood Place, Stockton."],
+                ] as const).map(([v, t, d]) => (
+                  <label key={v} className={`flex cursor-pointer gap-3 rounded-[var(--radius-btn)] border-[1.5px] p-3 ${fulfillment === v ? "border-ink bg-white" : "border-ink/20"}`}>
+                    <input type="radio" name="fulfillment" value={v} checked={fulfillment === v} onChange={() => setFulfillment(v)} className="mt-1 accent-[var(--color-sign)]" />
+                    <span>
+                      <span className="block font-semibold">{t}</span>
+                      <span className="block text-sm text-stone">{d}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {fulfillment === "ship" && (
+                <label className="mt-3 block text-sm font-semibold">
+                  Shipping to which state?
+                  <select value={shipState} onChange={(e) => setShipState(e.target.value)} className="field mt-1" data-testid="ship-state">
+                    <option value="">Choose a state</option>
+                    {shipping.states.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </fieldset>
+          )}
           <p className="mt-3 text-sm text-stone">
-            Pick up at {fullAddress} (
-            <a href={mapLinks.google} target="_blank" rel="noopener noreferrer" className="link">
-              directions
-            </a>
-            ). HatWear contacts you when your order is ready.
+            {fulfillment === "ship" ? (
+              `You'll enter your full address on the payment page. Sales tax applies to orders shipped within ${shipping.taxState}.`
+            ) : (
+              <>
+                Pick up at {fullAddress} (
+                <a href={mapLinks.google} target="_blank" rel="noopener noreferrer" className="link">
+                  directions
+                </a>
+                ). HatWear contacts you when your order is ready.
+              </>
+            )}
           </p>
-          <button type="button" onClick={pay} disabled={busy || preview.length > 0} className="btn btn-primary btn-lg mt-6 w-full" data-testid="pay">
+          <button type="button" onClick={pay} disabled={busy || preview.length > 0 || (fulfillment === "ship" && !shipState)} className="btn btn-primary btn-lg mt-6 w-full" data-testid="pay">
             {busy ? "Opening secure payment…" : "Continue to payment"}
           </button>
           <p className="mt-3 text-center text-xs text-stone">

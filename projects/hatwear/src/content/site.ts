@@ -113,6 +113,21 @@ export const announcements: { id: string; text: string; href?: string; cta?: str
  * still gets an exact quote. Set `verified` and the per-unit rules below to
  * switch the studio from "Request a quote" to a calculated estimate.
  */
+/**
+ * Shipping for online orders. Flat rate per order, in dollars; null hides the
+ * "Ship it" option so checkout is pickup only. Set by the store owner.
+ */
+export const shipping = {
+  flatRate: (Number(process.env.NEXT_PUBLIC_SHIPPING_FLAT_RATE) || null) as number | null,
+  countries: ["US"],
+  /** Sales tax is charged on shipped orders only for this state (orders shipped out of state are not taxed). */
+  taxState: "CA",
+  states: ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"],
+  label: "Standard shipping",
+  /** Business days, shown on Stripe's page. */
+  estimate: { min: 3, max: 7 },
+};
+
 export const embroideryPricing = {
   /** "Starting low as $7.99", as advertised on @hatwear209 (November 2026). Shown as a starting price only. */
   advertisedFrom: 7.99 as number | null,
