@@ -4,7 +4,7 @@ import { SizeGuideContent } from "@/components/SizeGuide";
 
 export const metadata: Metadata = {
   title: "Fitted hat size guide",
-  description: "How to measure your head and find your fitted hat size, from 6 7/8 to 8, with inches and centimetres.",
+  description: "How to measure your head and find your fitted hat size, from 6 1/2 to 8 1/4, with inches and centimetres.",
   alternates: { canonical: "/size-guide" },
 };
 

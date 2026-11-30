@@ -28,7 +28,7 @@ export function SizeGuideContent({ product, onPick }: { product?: Product; onPic
   const value = parseFloat(measure);
   const cm = unit === "in" ? value * 2.54 : value;
   const rec = measure ? sizeForCm(cm) : undefined;
-  const outOfRange = rec && (cm < 52 || cm > 66);
+  const outOfRange = rec && (cm < FITTED_SIZE_CHART[0].cm - 1 || cm > FITTED_SIZE_CHART[FITTED_SIZE_CHART.length - 1].cm + 0.5);
   const available = (s: string) => !product || (product.sizes.includes(s) && unitsFor(product, undefined, s) > 0);
 
   return (

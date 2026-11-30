@@ -21,6 +21,7 @@ import { CloseIcon, FilterIcon, ChevronIcon, SearchIcon } from "../Icons";
 import { plural } from "@/lib/format";
 import { DEMO_CATALOG } from "@/content/site";
 import { ClassicSnapbackStrip } from "../snapbacks/ClassicSnapbackStrip";
+import { FittedSizeChart } from "./FittedSizeChart";
 import type { SnapCard } from "../snapbacks/SnapbackGrid";
 
 type ListKey = "type" | "style" | "league" | "team" | "brand" | "size" | "color" | "price";
@@ -241,6 +242,7 @@ export function ShopView({ snapbacks = [], snapbackPrice = 0, beanies = [], bean
           )}
         </form>
       </div>
+      {(f.type.includes("fitted") || f.style.some((s) => STYLE_BY_ID[s]?.type === "fitted")) && <FittedSizeChart />}
       {(f.type.includes("snapback") || f.style.includes("snapback")) && snapbacks.length > 0 && (
         <ClassicSnapbackStrip hats={snapbacks} price={snapbackPrice} league={f.league} q={f.q} />
       )}
