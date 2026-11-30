@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getClassicSnapback, getClassicSnapbacks, SNAP_VIEWS, SNAPBACK_PRICE } from "@/lib/classic-snapbacks";
 import { money } from "@/lib/format";
+import { AddToBag } from "@/components/snapbacks/AddToBag";
+import { snapbackProductId } from "@/lib/owner-products";
 import { SnapbackGallery } from "@/components/snapbacks/SnapbackGallery";
 import { mapLinks, site } from "@/content/site";
 import { InstagramIcon, PhoneIcon, PinIcon } from "@/components/Icons";
@@ -49,8 +51,12 @@ export default async function SnapbackPage({ params }: { params: Promise<{ slug:
           <h1 className="mt-2 text-[clamp(2.2rem,1.5rem+2.4vw,3.6rem)] uppercase">{h.name}</h1>
           <p className="mt-3 font-display text-4xl font-black tabular-nums" data-testid="snap-price">{money(SNAPBACK_PRICE)}</p>
 
+          <div className="mt-5">
+            <AddToBag productId={snapbackProductId(h.league, h.slug)} />
+            <p className="mt-2 text-sm text-stone">One size, adjustable snap. Pick up at the store in Sherwood Place.</p>
+          </div>
           <div className="mt-5 rounded-[var(--radius-card)] bg-felt p-5" data-testid="price-panel">
-            <p className="font-display text-2xl font-black uppercase">Check stock in store</p>
+            <p className="font-display text-xl font-black uppercase">Questions? Check stock in store</p>
             <p className="mt-1 text-graphite">Call or stop by and HatWear will check this team is on the wall for you.</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <a href={`tel:${site.phone.tel}`} className="btn btn-primary">

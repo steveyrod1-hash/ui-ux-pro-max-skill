@@ -8,6 +8,8 @@ import { ProductMedia } from "@/components/ProductMedia";
 import { CheckIcon, PhoneIcon } from "@/components/Icons";
 import { DEMO_CATALOG, DEMO_CHECKOUT, site } from "@/content/site";
 import { CloverCheckout } from "@/components/checkout/CloverCheckout";
+import { StripeCheckout } from "@/components/checkout/StripeCheckout";
+import { stripePublic } from "@/lib/stripe/config";
 
 /**
  * Checkout. In demo mode nothing is charged or submitted: the page lets the
@@ -134,7 +136,8 @@ function DemoCheckout() {
   );
 }
 
-/** Live Clover checkout once the public key is configured; the demo page until then. */
+/** Stripe checkout when its key is set, Clover when that is set, the demo page otherwise. */
 export default function CheckoutPage() {
+  if (stripePublic.enabled) return <StripeCheckout />;
   return DEMO_CHECKOUT ? <DemoCheckout /> : <CloverCheckout />;
 }

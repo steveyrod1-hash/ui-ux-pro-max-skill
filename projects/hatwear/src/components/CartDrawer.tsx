@@ -1,5 +1,7 @@
 "use client";
 
+import { productHref } from "@/lib/owner-products";
+
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
@@ -118,12 +120,12 @@ export function CartDrawer() {
                         className="overflow-hidden"
                       >
                         <div className={`flex gap-4 border-b border-ink/10 py-4 ${l.key === lastAdded ? "" : ""}`}>
-                          <Link href={`/product/${l.product.slug}?color=${l.colorId}`} onClick={closeCart} className="size-24 shrink-0 bg-felt">
+                          <Link href={productHref(l.product, l.colorId)} onClick={closeCart} className="size-24 shrink-0 bg-felt">
                             <ProductMedia product={l.product} colorId={l.colorId} className="size-full" shadow={false} />
                           </Link>
                           <div className="flex min-w-0 flex-1 flex-col">
                             <div className="flex justify-between gap-3">
-                              <Link href={`/product/${l.product.slug}?color=${l.colorId}`} onClick={closeCart} className="font-semibold leading-snug hover:underline">
+                              <Link href={productHref(l.product, l.colorId)} onClick={closeCart} className="font-semibold leading-snug hover:underline">
                                 {l.product.name}
                               </Link>
                               <span className="font-semibold tabular-nums">{money(l.lineTotal)}</span>

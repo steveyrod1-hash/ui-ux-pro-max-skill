@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { BEANIE_PRICE, BEANIE_VIEWS, getTeamBeanie, getTeamBeanies } from "@/lib/team-beanies";
 import { SnapbackGallery } from "@/components/snapbacks/SnapbackGallery";
 import { money } from "@/lib/format";
+import { AddToBag } from "@/components/snapbacks/AddToBag";
+import { beanieProductId } from "@/lib/owner-products";
 import { mapLinks, site } from "@/content/site";
 import { InstagramIcon, PhoneIcon, PinIcon } from "@/components/Icons";
 
@@ -40,6 +42,11 @@ export default async function BeaniePage({ params }: { params: Promise<{ slug: s
           <p className={`mt-3 font-display font-black tabular-nums ${BEANIE_PRICE != null ? "text-4xl" : "text-xl uppercase"}`} data-testid="beanie-price">
             {BEANIE_PRICE != null ? money(BEANIE_PRICE) : "Ask in store for price"}
           </p>
+          {BEANIE_PRICE != null && (
+            <div className="mt-5">
+              <AddToBag productId={beanieProductId(b.slug)} />
+            </div>
+          )}
           <div className="mt-5 rounded-[var(--radius-card)] bg-felt p-5">
             <p className="font-display text-2xl font-black uppercase">Check stock in store</p>
             <p className="mt-1 text-graphite">Call or stop by and HatWear will check this beanie is on the wall for you.</p>

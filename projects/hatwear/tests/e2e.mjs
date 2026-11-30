@@ -375,6 +375,10 @@ const browser = await chromium.launch();
     await page.waitForFunction(() => document.querySelector('[data-testid="view-label"]').textContent.includes("Side"));
     expect((await page.locator('[data-testid="snap-price"]').textContent()).trim() === "$39.99", "snapback price should be $39.99");
     expect((await page.locator('[data-testid="price-panel"]').textContent()).includes("Check stock"), "stock panel missing");
+    await page.click('[data-testid="add-to-bag"] button:has-text("Add to bag")');
+    await page.waitForSelector('[role="dialog"][aria-labelledby="cart-title"]');
+    expect((await page.locator('[role="dialog"][aria-labelledby="cart-title"]').textContent()).includes("Kansas City Royals Classic Snapback"), "snapback not in bag");
+    await page.keyboard.press("Escape");
   });
 
   await check("unknown pages return the branded 404", async () => {

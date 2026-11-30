@@ -35,7 +35,9 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-clover/types/**/*.ts",
-    ".next-clover/dev/types/**/*.ts"
+    ".next-clover/dev/types/**/*.ts",
+    ".next-stripe/types/**/*.ts",
+    ".next-stripe/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

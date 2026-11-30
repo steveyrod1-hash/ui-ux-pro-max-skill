@@ -12,6 +12,7 @@ import { QtyStepper } from "./CartDrawer";
 import { CheckIcon, HeartIcon, RulerIcon } from "./Icons";
 import { SizeGuideDialog } from "./SizeGuide";
 import { useUnitPrice } from "./PriceTag";
+import { DEMO_CHECKOUT } from "@/content/site";
 
 export function ColorSwatches({
   product,
@@ -213,6 +214,15 @@ export function PurchasePanel({
     onAdded?.();
     setTimeout(() => setAdded(false), 1800);
   };
+
+  if (!DEMO_CHECKOUT && product.source !== "owner" && product.source !== "clover") {
+    return (
+      <p className="rounded-[var(--radius-btn)] bg-felt p-4 text-graphite" data-testid="preview-only">
+        Preview item, not sold online. Ask the store about similar styles, or shop the{" "}
+        <Link href="/snapbacks" className="link font-semibold text-ink">classic team snapbacks</Link>.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-6">

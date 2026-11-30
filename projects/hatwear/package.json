@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "node tests/e2e.mjs",
     "test:clover": "node tests/clover-checkout.mjs",
-    "photos:status": "node scripts/snapback-photos.mjs"
+    "photos:status": "node scripts/snapback-photos.mjs",
+    "test:stripe": "node tests/stripe-checkout.mjs"
   },
   "dependencies": {
     "motion": "14.7.1",
